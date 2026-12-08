@@ -1,2 +1,2 @@
 # CSR
-Customer Risk Rating Phase 1 
+Explainable Customer Risk Rating Engine for Retail Banking (synthetic data)
