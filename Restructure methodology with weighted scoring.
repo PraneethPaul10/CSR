@@ -1,0 +1,142 @@
+# Methodology: Customer Risk Rating
+
+## 1. Purpose
+Assign each retail banking customer a Low / Medium / High money laundering
+risk rating, with a clear, auditable explanation of why. All data used in
+this project is synthetic.
+
+## 2. Scope
+
+**In scope (Phase 1):** customer risk factors known at onboarding and
+reviewed periodically.
+
+**Planned (Phase 2):** transaction monitoring typologies (see section 8).
+
+**Out of scope:** fraud controls such as account takeover, which banks
+handle through separate processes.
+
+## 3. Risk types considered
+- Money laundering
+- Terrorist financing
+- Sanctions evasion
+
+The Phase 1 factors are indicators of these risks. A risk type is not itself
+a factor value (for example, "terrorist financing" is not a product type).
+
+## 4. Customer risk factors and scoring
+
+Each factor is scored Low (1), Medium (2) or High (3), then multiplied by
+its weight.
+
+| Factor | Weight | Low (1) | Medium (2) | High (3) |
+|---|---|---|---|---|
+| Country of residence | x3 | Low-risk jurisdiction | Medium-risk jurisdiction | FATF high-risk or monitored jurisdiction |
+| Occupation / industry | x2 | Salaried, regulated employer | Self-employed | Cash-intensive business |
+| Product | x2 | Basic savings | Current account | International transfers |
+| Channel | x1 | Face to face | Phone / online | Non-face-to-face onboarding |
+| Expected account activity | x1 | In line with profile | Occasional spikes | Large, irregular |
+| Account age | x1 | Over 3 years | 1 to 3 years | Under 1 year |
+
+**Score range:** minimum 10, maximum 30.
+
+### Weighting rationale (draft, to be refined)
+- **Country (x3):** geographic exposure is a core driver of inherent risk and
+  is a primary factor in FATF risk-based approach guidance.
+- **Occupation (x2) and Product (x2):** these shape how easily illicit funds
+  could be introduced or moved.
+- **Channel, activity and account age (x1):** these are useful context but
+  weaker on their own.
+
+## 5. Rating bands (based on weighted score)
+
+| Weighted score | Rating |
+|---|---|
+| 10 to 14 | Low |
+| 15 to 22 | Medium |
+| 23 to 30 | High |
+
+These thresholds are a starting point and will be tested in the sensitivity
+analysis (see section 9).
+
+## 6. Rules applied after scoring
+
+The final rating can only be raised by these rules, never lowered.
+
+### 6.1 Minimum-rating rules
+- Country of residence scored High: rating is at least Medium.
+- Two or more factors scored High: rating is High.
+
+### 6.2 Override rules (ignore the score)
+- Confirmed sanctions match: High
+- Politically Exposed Person (PEP): High
+- Adverse media confirmed: at least Medium
+
+### 6.3 Order of evaluation
+1. Calculate the weighted score and look up the band.
+2. Apply minimum-rating rules.
+3. Apply override rules.
+4. The final rating is the highest result from steps 1 to 3.
+5. Record every rule that fired, so the rating can be explained.
+
+## 7. Worked examples
+
+| Customer | Weighted score | Band | Rules fired | Final rating |
+|---|---|---|---|---|
+| All factors Low | 10 | Low | None | Low |
+| FATF high-risk country and cash-intensive business, all else Low | 20 | Medium | Two factors High | High |
+| All factors Low, but confirmed PEP | 10 | Low | PEP override | High |
+
+The second example shows why minimum-rating rules are needed: with weights
+alone, this customer would only be Medium.
+
+## 8. Design decisions
+
+- **Vulnerability is separate from AML risk.** Indicators such as domestic
+  abuse or third-party access are recorded as a separate marker and never
+  increase the money laundering rating. This avoids penalising potential
+  victims. In the UK, FCA guidance on the fair treatment of vulnerable
+  customers (FG21/1) is relevant here.
+- **Account takeover is treated as fraud** and is out of scope.
+- **Every rating is explainable.** Each result stores the factor scores, the
+  weights applied and the rules that fired.
+- **Weights and thresholds live in a config file**, not in the code, so they
+  can be changed and tested easily.
+
+## 9. Planned Phase 2: transaction monitoring typologies
+- Money laundering stages: placement, layering, integration
+- Structuring: repeated cash deposits designed to avoid attention or
+  internal controls
+- Spending patterns inconsistent with expected activity
+- Terrorist financing indicators
+
+## 10. Testing and validation plan
+- Unit tests for every scoring rule and override.
+- Edge cases: scores exactly on a band boundary, multiple rules firing at once.
+- Sensitivity analysis: how many customers change rating if a weight or
+  threshold is adjusted?
+
+## 11. Assumptions and limitations
+- All data is synthetic, so results do not reflect real customer behaviour.
+- Weights and thresholds are simplified and not calibrated against real
+  outcomes.
+- This is a learning project and not a regulator-approved model.
+
+## 12. To verify against sources
+- Check the current FATF lists (high-risk jurisdictions subject to a call for
+  action, and jurisdictions under increased monitoring) and the UK's own
+  high-risk third country list.
+- Check JMLSG guidance on customer risk factors and on cash structuring.
+  As far as I know, the UK has no general cash deposit reporting threshold,
+  so structuring is framed around internal controls and suspicion.
+- Confirm the wording of UK obligations (Money Laundering Regulations 2017,
+  Proceeds of Crime Act 2002, Terrorism Act 2000) before citing them.
+
+## 13. Open questions
+- Are the weights right? Which factor would you change first, and why?
+- Should account age matter at all for customers who have just been onboarded?
+- Where should the Medium/High threshold sit?
+
+## 14. References (to complete)
+- FATF guidance on the risk-based approach
+- JMLSG guidance for the UK financial sector
+- FCA FG21/1: guidance on the fair treatment of vulnerable customers
